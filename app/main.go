@@ -79,13 +79,15 @@ func main() {
 	if message.Message.ToolCalls != nil {
 		toolCall := message.Message.ToolCalls[0]
 		if toolCall.Function.Name == "Read" {
-			var arguments map[string]any
+			var arguments struct {
+				FilePath string `json:"file_path"`
+			}
 			err := json.Unmarshal([]byte(toolCall.Function.Arguments), &arguments)
 			if err != nil {
 				panic(err)
 			}
-			filePath := arguments["file_path"].(string)
-			fileContent, err := os.ReadFile(filePath)
+
+			fileContent, err := os.ReadFile(arguments.FilePath)
 			if err != nil {
 				panic(err)
 			}
