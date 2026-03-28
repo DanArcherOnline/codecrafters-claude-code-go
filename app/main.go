@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
@@ -74,9 +75,26 @@ func main() {
 		panic("No choices in response")
 	}
 
+	message := resp.Choices[0]
+	if message.Message.ToolCalls != nil {
+		toolCall := message.Message.ToolCalls[0]
+		if toolCall.Function.Name == "Read" {
+			var arguments map[string]any
+			err := json.Unmarshal([]byte(toolCall.Function.Arguments), &arguments)
+			if err != nil {
+				panic(err)
+			}
+			filePath := arguments["file_path"].(string)
+			fileContent, err := os.ReadFile(filePath)
+			if err != nil {
+				panic(err)
+			}
+			fmt.Print(string(fileContent))
+		}
+	}
+
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Fprintln(os.Stderr, "Logs from your program will appear here!")
 
-	// TODO: Uncomment the line below to pass the first stage
 	fmt.Print(resp.Choices[0].Message.Content)
 }
