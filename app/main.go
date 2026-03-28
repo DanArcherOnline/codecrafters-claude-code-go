@@ -44,7 +44,6 @@ func main() {
 					},
 				},
 			},
-			//add read tool
 			Tools: []openai.ChatCompletionToolUnionParam{
 				{
 					OfFunction: &openai.ChatCompletionFunctionToolParam{
