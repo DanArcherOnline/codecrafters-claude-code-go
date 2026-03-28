@@ -102,7 +102,7 @@ func main() {
 					panic(err)
 				}
 
-				toolCallResult := openai.ToolMessage(toolCall.ID, string(fileContent))
+				toolCallResult := openai.ToolMessage(string(fileContent), toolCall.ID)
 				messages = append(messages, toolCallResult)
 			} else {
 				fmt.Fprintf(os.Stderr, "unknown tool call: %s\n", toolCall.Function.Name)
