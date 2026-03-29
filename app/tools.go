@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/packages/param"
@@ -52,6 +53,24 @@ func availableTools() []openai.ChatCompletionToolUnionParam {
 				},
 			},
 		},
+		{
+			OfFunction: &openai.ChatCompletionFunctionToolParam{
+				Function: shared.FunctionDefinitionParam{
+					Name:        "Bash",
+					Description: param.NewOpt("Execute a shell command"),
+					Parameters: shared.FunctionParameters{
+						"type": "object",
+						"properties": map[string]any{
+							"command": map[string]any{
+								"type":        "string",
+								"description": "The command to execute",
+							},
+						},
+						"required": []string{"command"},
+					},
+				},
+			},
+		},
 	}
 }
 
@@ -61,6 +80,8 @@ func executeTool(toolCall openai.ChatCompletionMessageToolCallUnion) (openai.Cha
 		return executeReadTool(toolCall)
 	case "Write":
 		return executeWriteTool(toolCall)
+	case "Bash":
+		return executeBashTool(toolCall)
 	default:
 		return openai.ChatCompletionMessageParamUnion{}, fmt.Errorf("unknown tool: %s", toolCall.Function.Name)
 	}
@@ -97,4 +118,20 @@ func executeWriteTool(toolCall openai.ChatCompletionMessageToolCallUnion) (opena
 	}
 
 	return openai.ToolMessage(arguments.Content, toolCall.ID), nil
+}
+
+func executeBashTool(toolCall openai.ChatCompletionMessageToolCallUnion) (openai.ChatCompletionMessageParamUnion, error) {
+	var arguments struct {
+		Command string `json:"command"`
+	}
+	if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &arguments); err != nil {
+		return openai.ChatCompletionMessageParamUnion{}, fmt.Errorf("failed to parse Read arguments: %w", err)
+	}
+
+	output, err := exec.Command(arguments.Command).CombinedOutput()
+	if err != nil {
+		return openai.ToolMessage(string(err.Error()), toolCall.ID), nil
+	}
+
+	return openai.ToolMessage(string(output), toolCall.ID), nil
 }
