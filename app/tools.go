@@ -125,12 +125,12 @@ func executeBashTool(toolCall openai.ChatCompletionMessageToolCallUnion) (openai
 		Command string `json:"command"`
 	}
 	if err := json.Unmarshal([]byte(toolCall.Function.Arguments), &arguments); err != nil {
-		return openai.ChatCompletionMessageParamUnion{}, fmt.Errorf("failed to parse Read arguments: %w", err)
+		return openai.ChatCompletionMessageParamUnion{}, fmt.Errorf("failed to parse Bash arguments: %w", err)
 	}
 
-	output, err := exec.Command(arguments.Command).CombinedOutput()
+	output, err := exec.Command("bash", "-c", arguments.Command).CombinedOutput()
 	if err != nil {
-		return openai.ToolMessage(string(err.Error()), toolCall.ID), nil
+		return openai.ChatCompletionMessageParamUnion{}, fmt.Errorf("failed to execute command %s: %w", arguments.Command, err)
 	}
 
 	return openai.ToolMessage(string(output), toolCall.ID), nil
